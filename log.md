@@ -24,8 +24,24 @@ Chronological engineering and scientific log, including caught bugs and numerica
 7. **`cpp_crosscheck.cpp` — `-Werror=range-loop-construct` & string parsing:** Caught via `-fsyntax-only` before compute launch; changed `const std::string& tag` to `const char* tag_c` and added `extract_string(...)` for safe JSON field parsing.
 8. **Compute-job packaging incident:** Two attempts to pack `run_compute2.sbatch` without `#SBATCH -e` hit an empty-path wrapper error (`RC=1`, 0 bytes output). Adding explicit `#SBATCH -e` resolved it; the final compute run succeeded cleanly with `RC=0` and zero stderr (`307s`).
 
+## 2026-12-29 — Revision 1 (`pc-intake:revision-1`)
+
+Addressed all three reviewer points against primary sources:
+
+1. **Corrected $1/2 \le \gamma < 1$ upper bounds in `d = 2` (Theorem 1, Theorem 5, `proof.md`, `README.md`, `results_t1.json`, `results_t5.json`, `cpp_crosscheck.cpp`):**
+   - Downloaded and extracted **Hundertmark, Laptev, and Weidl (2000)** (`arXiv:math-ph/9906013v1`, DOI `10.1007/s002220000077`, *Invent. Math.* 140, 693–704) into private scratch (never redistributed), verifying **Corollary 3.5, Eq. (3.9)** ($L_{1/2,1}^{\mathrm{op}} = 2 L_{1/2,1}^{\mathrm{cl}} = 1/2$) and the **proof of Theorem 4.1, Eq. (4.11)ff.** ($L_{1/2,2} \le \frac{1}{2} L_{1,1}$, i.e. $L_{1/2,2}/L_{1/2,2}^{\mathrm{cl}} \le 2 L_{1,1}/L_{1,1}^{\mathrm{cl}}$).
+   - Verified **Frank's survey (`arXiv:2007.09326`, Section 4.5, p. 19)**: $L_{\gamma,d} \le 2.912\, L_{\gamma,d}^{\mathrm{cl}}$ for $1/2 \le \gamma < 1, d \ge 2$ (from HLW + FHJN `1.456` + Aizenman–Lieb; `2.89310` with Corso–Ried 2025 `1.44655`), far below the `6.10–6.85` Lieb BS hinge values mistakenly placed in Revision 0's table.
+   - Plugging in **Read–Schulz (`arXiv:2609.10478v2`, Theorem 1)** ($L_{1,1}/L_{1,1}^{\mathrm{cl}} = 2/\sqrt{3}$) yields $L_{\gamma,2} \le (4/\sqrt{3}) L_{\gamma,2}^{\mathrm{cl}} \approx 2.309401\, L_{\gamma,2}^{\mathrm{cl}}$ for $1/2 \le \gamma < 1$ (cross-checked symbolically in `SymPy`, at 80 dps in `flint.arb`, and in C++17 `HLW_RS_UB=0.122517532315954`). Added regression tamper test #29 rejecting any `6.85 * L_cl` relapse at $\gamma = 0.50$.
+   - Expanded `data/sources_audit.json` from 16 to **17** verified sources (`LIVE_URLS_OK=17/17`).
+2. **Corrected FGL Theorem 2 attribution and novelty scope (Claim, Theorem 3, `results_t3.json`, `proof.md`, `README.md`):**
+   - Explicitly stated that the violation at $\gamma = 1.15$ (and $1.20, 1.50$) is a **numerical illustration of the known theorem of Frank, Gontier, and Lewin (`arXiv:2002.04964`, Theorem 2)**, **not a new disproof**, and stated clearly that no new theorem here resolves the open range $\gamma \in (\gamma_0, 1]$.
+3. **Upgraded non-radial 2D FFT runs at $\gamma = 1.00$ to 5/5 `well_resolved = true` + 6/6 convergence checks (Theorem 4, `results_t4.json`):**
+   - Upgraded `dimer`, `dimer_asym`, `triangle`, `square4` to `Lbox=28.0, M=80` and `ring_pert` to `Lbox=16.0, M=64`; all **5/5** now pass `well_resolved = true` (max ratio `0.996719`, total `16` resolved runs on $\gamma \le 1$), plus **6/6** larger-box/finer-mesh convergence runs (`Lbox=36.0, M=96` and `ring_pert` `M=88`/`Lbox=20, M=80`, max ratio `0.997274`). Noted honestly that `dimer` continues slowly separating (`rim = 2.7e-2`–`2.8e-2`, below `0.05`).
+- Recompute verified on compute node (`RC=0`, zero stderr; `T2` unchanged SHA-256 `e389f61932c34eff6732f5b6a5e83d6dc0efade6119cf2de306d5a57a6a7146d`).
+
 ## Remaining Known Limitations
 
 - `T4` radial benchmark at $\gamma = 0.25$ remains slightly under-resolved (`single = 0.736710`) due to the steep $s = 9$ peak; all $\gamma \ge 0.50$ single-state benchmarks match Theorem 2 within $0.3\%$.
-- `T3` two-soliton midpoint quadrature has a $\sim 4\text{–}12\times 10^{-12}$ spline-tail floor at $L \ge 14$ across $\gamma \in [0.75, 1.10]$; all genuine FGL beats ($\gamma = 1.15, L=9$: `+1.189e-8`; $\gamma = 1.20, L=7$: `+1.110e-6`; $\gamma = 1.50, L=5$: `+1.808e-4`) exceed this floor by $10^3\text{–}10^7\times$.
+- `T4` `dimer` at $\gamma = 1.00$ (`L=28, 36`) passes `well_resolved = true` (`rim = 2.7e-2`–`2.8e-2 < 0.05`), but the bumps continue separating slowly during SCF iterations, reflecting repulsive interaction rather than a localized multi-well extremizer.
+- `T3` two-soliton midpoint quadrature has a $\sim 4\text{–}12\times 10^{-12}$ spline-tail floor at $L \ge 14$ across $\gamma \in [0.75, 1.10]$; all FGL-illustration beats ($\gamma = 1.15, L=9$: `+1.189e-8`; $\gamma = 1.20, L=7$: `+1.110e-6`; $\gamma = 1.50, L=5$: `+1.808e-4`) exceed this floor by $10^3\text{–}10^7\times$.
 - Strictly a partial result: the interval $\gamma \in (\gamma_0, 1]$ (including $\gamma = 1$) remains open.

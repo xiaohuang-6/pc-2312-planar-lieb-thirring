@@ -49,7 +49,7 @@ SOURCES = [
         "title": "The nonlinear Schrödinger equation for orthonormal functions: II. Application to Lieb-Thirring inequalities",
         "date": "2020-09-04",
         "venue": "Commun. Math. Phys. 384, 1783–1828 (2021)",
-        "role": "Card source — disproves one-bound-state optimality for gamma > max(0, 2 - d/2) (gamma > 1 in d=2)",
+        "role": "Card source — Theorem 2 disproves one-bound-state optimality for gamma > max(0, 2 - d/2) (all gamma > 1 in d=2)",
     },
     {
         "id": "arXiv:2609.10478v2",
@@ -107,6 +107,17 @@ SOURCES = [
         "date": "2021-03-17",
         "venue": "Arch. Ration. Mech. Anal.",
         "role": "Companion Part I to FGL (2021) establishing dual orthonormal NLS existence",
+    },
+    {
+        "id": "arXiv:math-ph/9906013v1",
+        "kind": "classic_primary",
+        "url": "https://arxiv.org/abs/math-ph/9906013",
+        "doi": "10.1007/s002220000077",
+        "authors": "Dirk Hundertmark, Ari Laptev, Timo Weidl",
+        "title": "New bounds on the Lieb-Thirring constants",
+        "date": "1999-06-16",
+        "venue": "Invent. Math. 140, 693–704 (2000)",
+        "role": "Classic primary — Cor. 3.5 (L^{op}_{1/2,1} <= 2*L^{cl}_{1/2,1} = 1/2) & Thm. 4.1 dimensional slicing (L_{1/2,2} <= (1/2)*L_{1,1})",
     },
     {
         "id": "DOI:10.1007/bf01208265",

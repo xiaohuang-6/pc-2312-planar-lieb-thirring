@@ -509,17 +509,40 @@ def main() -> None:
         })
 
     # (C) Full 2D non-radial FFT optimization at key exponents
+    # At gamma = 1.0, use larger Lbox=28.0, M=80 for multi-center runs and M=64 for ring_pert
+    # so all 5 non-radial 2D geometries pass well_resolved (nyq < 0.45, rim < 0.05, 2M rel diff < 0.02).
     fft_results = []
     fft_gammas = [0.5, 0.75, 0.9, 0.95, 1.0, 1.05, 1.1, 1.2]
     for g in fft_gammas:
         L1 = L1_map[round(g, 6)]
-        M_use = 64 if g <= 0.6 else 44
         for init_type, sep in [("dimer", 4.0), ("dimer_asym", 4.5), ("triangle", 4.0), ("square4", 4.0), ("ring_pert", 0.0)]:
-            res = optimize_2d_fft(g, init_type, Lbox=16.0, M=M_use, n_iter=30, k_eig=4 if init_type != "square4" else 5, sep=sep)
+            if abs(g - 1.0) < 1e-12:
+                Lbox_use, M_use = (16.0, 64) if init_type == "ring_pert" else (28.0, 80)
+            else:
+                Lbox_use, M_use = (16.0, 64 if g <= 0.6 else 44)
+            res = optimize_2d_fft(g, init_type, Lbox=Lbox_use, M=M_use, n_iter=30, k_eig=4 if init_type != "square4" else 5, sep=sep)
             res["L1_2d"] = L1
             res["ratio_over_L1"] = res["Q_2d_fft"] / L1
             res["ratio_fine_over_L1"] = res["Q_2d_fft_fine_2M"] / L1
             fft_results.append(res)
+
+    # Box-size and mesh convergence audit across all 5 non-radial geometries at gamma = 1.0
+    L1_g1 = L1_map[1.0]
+    fft_gamma1_convergence = []
+    conv_specs = [
+        ("dimer", 36.0, 96, 4.0, 4),
+        ("dimer_asym", 36.0, 96, 4.5, 4),
+        ("triangle", 36.0, 96, 4.0, 4),
+        ("square4", 36.0, 96, 4.0, 5),
+        ("ring_pert", 16.0, 88, 0.0, 4),
+        ("ring_pert", 20.0, 80, 0.0, 4),
+    ]
+    for init_type, Lbox_c, M_c, sep_c, k_c in conv_specs:
+        rc = optimize_2d_fft(1.0, init_type, Lbox=Lbox_c, M=M_c, n_iter=30, k_eig=k_c, sep=sep_c)
+        rc["L1_2d"] = L1_g1
+        rc["ratio_over_L1"] = rc["Q_2d_fft"] / L1_g1
+        rc["ratio_fine_over_L1"] = rc["Q_2d_fft_fine_2M"] / L1_g1
+        fft_gamma1_convergence.append(rc)
 
     # (D) 2D periodic lattice Bloch-band sweep (square & triangular)
     bloch_results = []
@@ -538,7 +561,11 @@ def main() -> None:
     # Check if ANY multi-bound-state trial beat L1 for gamma <= 1.0 (restricting FFT to well-resolved cases!)
     max_rad_le1 = max(r["best_multi_ratio_over_L1"] for r in radial_summary if r["gamma"] <= 1.0)
     resolved_fft_le1 = [r["ratio_fine_over_L1"] for r in fft_results if r["gamma"] <= 1.0 and r["well_resolved"]]
+    resolved_fft_g1 = [r["ratio_fine_over_L1"] for r in fft_results if abs(r["gamma"] - 1.0) < 1e-12 and r["well_resolved"]]
+    resolved_fft_g1_conv = [r["ratio_fine_over_L1"] for r in fft_gamma1_convergence if r["well_resolved"]]
     max_fft_le1_resolved = max(resolved_fft_le1) if resolved_fft_le1 else None
+    max_fft_g1_resolved = max(resolved_fft_g1) if resolved_fft_g1 else None
+    max_fft_g1_conv = max(resolved_fft_g1_conv) if resolved_fft_g1_conv else None
     max_fft_le1_raw = max(r["ratio_fine_over_L1"] for r in fft_results if r["gamma"] <= 1.0)
     max_bloch_le1 = max(r["ratio_over_L1"] for r in bloch_results if r["gamma"] <= 1.0)
 
@@ -555,17 +582,23 @@ def main() -> None:
             "fft_2d_resolved": max_fft_le1_resolved,
             "fft_2d_all_fine_2M": max_fft_le1_raw,
             "fft_2d_resolved_count_le_1": len(resolved_fft_le1),
+            "fft_2d_resolved_count_gamma_1": len(resolved_fft_g1),
+            "fft_2d_gamma_1_resolved_max": max_fft_g1_resolved,
+            "fft_2d_gamma_1_convergence_resolved_count": len(resolved_fft_g1_conv),
+            "fft_2d_gamma_1_convergence_max": max_fft_g1_conv,
             "periodic_bloch_2d": max_bloch_le1,
         },
         "radial_summary": radial_summary,
         "fft_2d_results": fft_results,
+        "fft_2d_gamma1_convergence": fft_gamma1_convergence,
         "periodic_bloch_best": bloch_results,
     }
     with open(OUT_PATH, "w", encoding="utf-8") as f:
         json.dump(out, f, indent=2)
 
     print(f"T4 OK -> {OUT_PATH}")
-    print(f"  Max ratio/L1 (gamma<=1): radial={max_rad_le1:.8f}  fft2d_resolved={max_fft_le1_resolved}  fft2d_raw_fine={max_fft_le1_raw:.8f}  bloch={max_bloch_le1:.8f}")
+    print(f"  Max ratio/L1 (gamma<=1): radial={max_rad_le1:.8f}  fft2d_resolved={max_fft_le1_resolved} (n={len(resolved_fft_le1)}, g=1 n={len(resolved_fft_g1)} max={max_fft_g1_resolved})  fft2d_raw_fine={max_fft_le1_raw:.8f}  bloch={max_bloch_le1:.8f}")
+    print(f"  g=1 convergence resolved={len(resolved_fft_g1_conv)}/{len(fft_gamma1_convergence)} max={max_fft_g1_conv}")
     for r in radial_summary:
         print(f"  RAD g={r['gamma']:5.3f}: single={r['single_ratio_over_L1']:.6f}  best_multi({r['best_multi_mode']},N={r['best_multi_n_states']})={r['best_multi_ratio_over_L1']:.6f}  beats={r['best_multi_beats_L1']}")
 

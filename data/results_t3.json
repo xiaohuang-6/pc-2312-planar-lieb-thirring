@@ -1,5 +1,6 @@
 {
   "theorem": "T3_two_soliton_interaction_critical_gamma_1",
+  "fgl_attribution_note": "The violation L_{gamma,2} > L^{(1)}_{gamma,2} observed at gamma = 1.15 (and 1.20, 1.50) is a numerical illustration of the known theorem of Frank, Gontier and Lewin (arXiv:2002.04964, Theorem 2), NOT a new disproof. On the remaining open range gamma in (gamma_0, 1], this theorem provides explicit overlap ratios and unequal-scale numerical checks consistent with L_{gamma,2} = L^{(1)}_{gamma,2}, but does NOT prove it.",
   "sympy_proofs": {
     "E_plus": "(-I1 - I2 - M*S - M)/(M*(S + 1))",
     "E_minus": "(-I1 + I2 - M*S + M)/(M*(S - 1))",

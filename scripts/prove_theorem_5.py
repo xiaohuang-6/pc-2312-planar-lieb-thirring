@@ -204,15 +204,23 @@ def main() -> None:
         l1 = r2["L1_2d"]
         best_lb = max(l1, lcl)
         best_ub = float(r1["best_known_ub"])
+        ub_source = r1["best_known_ub_source"]
+        frank_45_ratio = (float(r1["frank_2020_sec45_ub"]) / lcl) if r1.get("frank_2020_sec45_ub") is not None else None
+        hlw_cr_ratio = (float(r1["hlw_corso_ried_al_ub"]) / lcl) if r1.get("hlw_corso_ried_al_ub") is not None else None
+        hlw_rs_ratio = (float(r1["hlw_read_schulz_al_ub"]) / lcl) if r1.get("hlw_read_schulz_al_ub") is not None else None
         synthesis.append({
             "gamma": g_key,
             "L_cl_2d": lcl,
             "L1_2d": l1,
             "L1_over_Lcl": l1 / lcl,
             "best_known_lb_over_Lcl": best_lb / lcl,
+            "lieb_bs_ub_over_Lcl": float(r1["lieb_ub"]) / lcl,
+            "frank_2020_sec45_ub_over_Lcl": frank_45_ratio,
+            "hlw_corso_ried_al_ub_over_Lcl": hlw_cr_ratio,
+            "hlw_read_schulz_al_ub_over_Lcl": hlw_rs_ratio,
             "best_known_ub_over_Lcl": best_ub / lcl,
             "ub_over_lb_factor": best_ub / best_lb,
-            "ub_source": "Read-Schulz(2026)+AL" if g_key >= 1.0 else "Lieb-BS(a_opt)",
+            "ub_source": ub_source,
             "t3_two_soliton_ratio_over_L1": r3["best_ratio_alpha_opt"] if r3 else None,
             "t4_radial_multi_ratio_over_L1": r4["best_multi_ratio_over_L1"] if r4 else None,
         })
@@ -227,9 +235,18 @@ def main() -> None:
             "baur_3term_rel_err": r2["rel_diff_from_baur_3term"],
         })
 
-    # Check if power hinge beats p=1 at gamma=1.0 (Wait: compare against Read-Schulz 1.1547 too!)
+    # Verify upper-bound hierarchy against T1 constants across regimes
+    rs_fac = float(t1["constants_80dps"]["read_schulz_factor"])
+    hlw_rs_fac = float(t1["constants_80dps"]["hlw_read_schulz_factor"])
+    for row in synthesis:
+        if row["gamma"] >= 1.0:
+            assert row["best_known_ub_over_Lcl"] <= rs_fac + 1e-12
+        elif row["gamma"] >= 0.5:
+            assert row["best_known_ub_over_Lcl"] <= hlw_rs_fac + 1e-12
+            assert row["best_known_ub_over_Lcl"] < 2.912
+    # Check if power hinge beats p=1 at gamma=1.0 (compare against Read-Schulz 1.1547 too)
     p1_g1 = next(x for x in power_tests if x["gamma"] == 1.0)
-    assert p1_g1["best_power_ub_over_Lcl"] > float(t1["constants_80dps"]["read_schulz_factor"])
+    assert p1_g1["best_power_ub_over_Lcl"] > rs_fac
 
     out = {
         "theorem": "T5_birman_schwinger_extremality_and_bounds_synthesis",

@@ -247,6 +247,21 @@ def run_sympy_proofs() -> dict:
     dcf = sp.simplify(sp.diff(cf_expr, a) + sp.expint(1, a))
     assert dcf == 0
 
+    # 9. Laptev-Weidl / Hundertmark-Laptev-Weidl (2000) dimensional slicing at gamma = 1/2, d = 2:
+    # L^{cl}_{1/2,1} = 1/4, L^{cl}_{1,1} = 2/(3*pi), L^{cl}_{1/2,2} = 1/(6*pi) = L^{cl}_{1/2,1} * L^{cl}_{1,1}.
+    # With operator-valued L^{op}_{1/2,1} = 1/2 = 2 * L^{cl}_{1/2,1}, slicing gives:
+    #   L_{1/2,2} <= (1/2) * L_{1,1}  <=>  L_{1/2,2}/L^{cl}_{1/2,2} <= 2 * L_{1,1}/L^{cl}_{1,1}.
+    Lcl_half_1 = sp.gammasimp(sp.gamma(sp.Rational(3, 2)) / (2 * sp.sqrt(sp.pi) * sp.gamma(2)))
+    Lcl_1_1 = sp.gammasimp(sp.gamma(2) / (2 * sp.sqrt(sp.pi) * sp.gamma(sp.Rational(5, 2))))
+    Lcl_half_2 = sp.gammasimp(sp.gamma(sp.Rational(3, 2)) / (4 * sp.pi * sp.gamma(sp.Rational(5, 2))))
+    assert sp.simplify(Lcl_half_1 - sp.Rational(1, 4)) == 0
+    assert sp.simplify(Lcl_1_1 - 2 / (3 * sp.pi)) == 0
+    assert sp.simplify(Lcl_half_2 - 1 / (6 * sp.pi)) == 0
+    assert sp.simplify(Lcl_half_1 * Lcl_1_1 - Lcl_half_2) == 0
+    L_1_1_rs = 4 / (3 * sp.sqrt(3) * sp.pi)  # Read-Schulz (2026) Theorem 1
+    assert sp.simplify(L_1_1_rs / Lcl_1_1 - 2 / sp.sqrt(3)) == 0
+    assert sp.simplify((sp.Rational(1, 2) * L_1_1_rs) / Lcl_half_2 - 4 / sp.sqrt(3)) == 0
+
     return {
         "pohozaev_2d_T_over_M": str(T_2d / M),
         "pohozaev_2d_U_over_M": str(U_2d / M),
@@ -261,6 +276,8 @@ def run_sympy_proofs() -> dict:
         "baur_prop21_minus_cor22_log_series": str(rem_series),
         "aizenman_lieb_beta_identity_verified": True,
         "birman_schwinger_cf_derivative_verified": True,
+        "laptev_weidl_hlw_slicing_identity_verified": True,
+        "hlw_read_schulz_factor_formula": "4/sqrt(3)",
         "all_sympy_assertions_passed": True,
     }
 
@@ -277,6 +294,9 @@ def main() -> None:
     pi = arb.pi()
     e = arb(1).exp()
     rs_factor = arb(2) / arb(3).sqrt()  # Read-Schulz (2026) Theorem 2: L_{1,d} <= (2/sqrt(3)) L^{cl}_{1,d}
+    hlw_rs_factor = arb(4) / arb(3).sqrt()  # HLW (2000) L^{op}_{1/2,1}=1/2 + Read-Schulz (2026) Thm 1 + AL: 1/2 <= gamma < 1
+    frank_2020_factor = arb("2.912")  # Frank (2020) arXiv:2007.09326 Sec. 4.5: L_{gamma,d} <= 2.912 L^{cl}_{gamma,d}, 1/2 <= gamma < 1, d >= 2
+    corso_ried_hlw_factor = arb(2) * arb("1.44655")  # HLW (2000) + Corso-Ried (2025) + AL: 2.89310
 
     rows = []
     min_baur_gap_positive = True
@@ -295,9 +315,24 @@ def main() -> None:
             min_baur_gap_positive = False
         # Verify Lieb upper bound > Baur Prop 2.1 lower bound
         assert lub > b21, f"Bound inversion at gamma={gs}"
-        # Read-Schulz + Aizenman-Lieb valid for gamma >= 1
+        # Upper-bound hierarchy by exponent regime:
+        #   gamma >= 1:       Read-Schulz (2026) Thm 2 + AL: (2/sqrt(3)) * L_cl
+        #   1/2 <= gamma < 1: HLW (2000) + Read-Schulz (2026) Thm 1 + AL: (4/sqrt(3)) * L_cl
+        #                     (improves Frank 2020 Sec. 4.5 2.912 * L_cl and HLW+Corso-Ried 2.89310 * L_cl)
+        #   0 < gamma < 1/2:  optimized Lieb Birman-Schwinger hinge bound
         rs_al = rs_factor * lcl if g >= arb(1) else None
-        best_ub = min(lub, rs_al) if rs_al is not None else lub
+        hlw_rs_al = hlw_rs_factor * lcl if (arb("0.5") <= g and g < arb(1)) else None
+        frank_2020_ub = frank_2020_factor * lcl if (arb("0.5") <= g and g < arb(1)) else None
+        cr_hlw_ub = corso_ried_hlw_factor * lcl if (arb("0.5") <= g and g < arb(1)) else None
+        if rs_al is not None and rs_al <= lub:
+            best_ub = rs_al
+            best_ub_source = "Read-Schulz(2026)+AL"
+        elif hlw_rs_al is not None and hlw_rs_al <= lub:
+            best_ub = hlw_rs_al
+            best_ub_source = "HLW(2000)+Read-Schulz(2026)+AL"
+        else:
+            best_ub = lub
+            best_ub_source = "Lieb-BS(a_opt)"
         rows.append({
             "gamma": gs,
             "L_cl_2d": arb_fmt(lcl),
@@ -310,9 +345,13 @@ def main() -> None:
             "lieb_ub_over_Lcl": arb_fmt(lub / lcl),
             "lieb_ub_over_baur_prop21": arb_fmt(lub / b21),
             "lieb_stationarity_res": arb_fmt(res, 10),
+            "frank_2020_sec45_ub": arb_fmt(frank_2020_ub) if frank_2020_ub is not None else None,
+            "hlw_corso_ried_al_ub": arb_fmt(cr_hlw_ub) if cr_hlw_ub is not None else None,
+            "hlw_read_schulz_al_ub": arb_fmt(hlw_rs_al) if hlw_rs_al is not None else None,
             "read_schulz_al_ub": arb_fmt(rs_al) if rs_al is not None else None,
             "best_known_ub": arb_fmt(best_ub),
             "best_known_ub_over_Lcl": arb_fmt(best_ub / lcl),
+            "best_known_ub_source": best_ub_source,
         })
 
     # Verify small-gamma factor-e limit at gamma = 1e-4
@@ -323,19 +362,25 @@ def main() -> None:
     gap_to_e = abs(ratio_tiny - e)
     assert gap_to_e < arb("0.01"), f"Unexpected small-gamma ratio: {ratio_tiny}"
 
+    # Verify at gamma = 0.5: HLW + Read-Schulz < Frank (2020) Sec. 4.5 (2.912) < Lieb BS
+    r_half = next(r for r in rows if r["gamma"] == "0.5")
+    assert arb(r_half["hlw_read_schulz_al_ub"]) < arb(r_half["frank_2020_sec45_ub"]) < arb(r_half["lieb_ub"])
     # Verify at gamma = 1: Read-Schulz strictly beats Lieb's f(s)=(s-a)_+!
     r1 = next(r for r in rows if r["gamma"] == "1.0")
     assert arb(r1["read_schulz_al_ub"]) < arb(r1["lieb_ub"])
-    # Also find exact crossover gamma >= 1? Wait: check where Lieb UB / L_cl drops below 2/sqrt(3)!
-    # At gamma=1.5, check Lieb UB / L_cl vs 2/sqrt(3)!
     out = {
         "theorem": "T1_duality_scaling_and_analytic_bounds",
         "dps": 80,
         "sympy_proofs": sym,
         "constants_80dps": {
             "L_cl_1_2": arb_fmt(arb(1) / (arb(8) * pi)),
+            "L_cl_half_2": arb_fmt(arb(1) / (arb(6) * pi)),
             "read_schulz_factor": arb_fmt(rs_factor),
             "read_schulz_L_1_2_ub": arb_fmt(rs_factor / (arb(8) * pi)),
+            "hlw_read_schulz_factor": arb_fmt(hlw_rs_factor),
+            "hlw_read_schulz_L_half_2_ub": arb_fmt(hlw_rs_factor / (arb(6) * pi)),
+            "frank_2020_sec45_factor": "2.912",
+            "hlw_corso_ried_factor": arb_fmt(corso_ried_hlw_factor, 10),
             "e": arb_fmt(e),
             "euler_gamma": arb_fmt(arb.const_euler()),
         },

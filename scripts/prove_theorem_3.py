@@ -299,7 +299,9 @@ def main() -> None:
     sym = run_sympy_two_soliton()
 
     # Check exact sign reversal across gamma = 1 using two equal-scale solitons!
-    # Include gamma = 1.15 (strictly below the radial crossover gamma_{c,2} ~ 1.1654!) to catch FGL directly.
+    # Include gamma = 1.15 (strictly below the radial crossover gamma_{c,2} ~ 1.1654)
+    # as a numerical illustration of the known theorem of Frank, Gontier and Lewin
+    # (arXiv:2002.04964, Theorem 2), NOT as a new disproof.
     gammas = [0.5, 0.75, 0.9, 0.95, 1.0, 1.05, 1.1, 1.15, 1.2, 1.5]
     Ls_std = [2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 12.0, 14.0, 16.0]
 
@@ -321,7 +323,7 @@ def main() -> None:
             "rows": rows,
         }
 
-    # Verify our two-soliton variational lower bound confirms FGL (2021) for gamma > 1!
+    # Numerical illustration of Frank, Gontier & Lewin (arXiv:2002.04964, Theorem 2) for gamma > 1 (not a new disproof).
     beats_above_1 = {k: v["beats_L1_2d"] for k, v in by_gamma.items() if v["gamma"] > 1.0}
     beats_le_1 = {k: v["beats_L1_2d"] for k, v in by_gamma.items() if v["gamma"] <= 1.0}
 
@@ -379,6 +381,13 @@ def main() -> None:
 
     out = {
         "theorem": "T3_two_soliton_interaction_critical_gamma_1",
+        "fgl_attribution_note": (
+            "The violation L_{gamma,2} > L^{(1)}_{gamma,2} observed at gamma = 1.15 (and 1.20, 1.50) "
+            "is a numerical illustration of the known theorem of Frank, Gontier and Lewin "
+            "(arXiv:2002.04964, Theorem 2), NOT a new disproof. On the remaining open range "
+            "gamma in (gamma_0, 1], this theorem provides explicit overlap ratios and unequal-scale "
+            "numerical checks consistent with L_{gamma,2} = L^{(1)}_{gamma,2}, but does NOT prove it."
+        ),
         "sympy_proofs": sym,
         "by_gamma": by_gamma,
         "beats_L1_above_1": beats_above_1,

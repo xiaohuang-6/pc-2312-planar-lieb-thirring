@@ -16,7 +16,7 @@ This submission is strictly a **partial result**:
 2. **Remaining open interval:** Whether $L_{\gamma,2} = L_{\gamma,2}^{(1)}$ holds for all $\gamma \in (\gamma_0, 1]$ — in particular at the critical exponent $\gamma = 1$ — remains **open**.
 3. **Related late-2026 progress:** **M. Baur** (`arXiv:2611.21347v1`, 16 Nov 2026) established the three-term small-$\gamma$ expansion of $L_{\gamma,2}^{(1)}$ and left open a factor-$e$ gap with Lieb's upper bound (now closed for $0 < \gamma \le \gamma_0$ by Frank–Ivanisvili). **L. Read and M. R. Schulz** (`arXiv:2609.10478v2`, 14 Sep 2026) proved $L_{1,1} = 4/(3\sqrt{3}\pi)$ and the universal dimensional-lifting bound $L_{1,d} \le (2/\sqrt{3}) L_{1,d}^{\mathrm{cl}}$ for all $d \ge 1$. **J. W. Peteranderl** (`arXiv:2612.37724v1`, 22 Dec 2026) settled the Lieb–Thirring conjecture down to $\gamma = 1$ in sufficiently large dimensions via compensated dimensional lifting, which does not resolve $d=2$, $\gamma \le 1$.
 
-Our independent results below comprise **five analytical/numerical theorems**, an **ISO C++17 cross-check**, and a **dynamic primary-source audit** covering 16 verified sources. Numerical non-violation on $\gamma \le 1$ is reported strictly as evidence, never as a proof on $(\gamma_0, 1]$.
+Our independent results below comprise **five analytical/numerical theorems**, an **ISO C++17 cross-check**, and a **dynamic primary-source audit** covering 17 verified sources. **Scope of novelty on the open range $\gamma \in (\gamma_0, 1]$:** we prove **no** new theorem resolving $L_{\gamma,2} = L_{\gamma,2}^{(1)}$ on $(\gamma_0, 1]$; our contributions on that range are explicit certified/numerical computations, an explicit corollary combining HLW (2000) and Read–Schulz (2026) for $1/2 \le \gamma < 1$, anti-aliased multi-bound-state numerical evidence (now including 5/5 well-resolved non-radial 2D runs at $\gamma = 1$), and exact extremality checks of Lieb's convex Birman–Schwinger hinge. Numerical non-violation on $\gamma \le 1$ is reported strictly as evidence, never as a proof on $(\gamma_0, 1]$.
 
 ---
 
@@ -37,13 +37,19 @@ $$K_{\gamma,2}^{(1)} = \frac{\gamma^{\gamma-1}}{(\gamma + 1)^\gamma}\, \|Q_s\|_{
 In $d=2$, the semiclassical constant simplifies to
 $$L_{\gamma,2}^{\mathrm{cl}} = \frac{1}{4\pi}\,\frac{\Gamma(\gamma+1)}{\Gamma(\gamma+2)} = \frac{1}{4\pi(\gamma+1)}, \qquad L_{1,2}^{\mathrm{cl}} = \frac{1}{8\pi} = 0.03978873577297383\ldots$$
 
-### 1.2 Critical FGL Exponent and Aizenman–Lieb Lifting
+### 1.2 Critical FGL Exponent, Aizenman–Lieb Lifting, and HLW Slicing ($1/2 \le \gamma < 1$)
 
 In the dual density-matrix formulation, the potential exponent $p = (\gamma + d/2)/(\gamma + d/2 - 1)$ equals $2$ iff $\gamma = 2 - d/2$ (giving $3/2, 1, 1/2, 0$ for $d = 1, 2, 3, 4$). Thus $\gamma = 1$ is precisely the critical Frank–Gontier–Lewin exponent in $d = 2$ where the quadratic overlap $Q_1^2 Q_2^2$ collides with the orthogonalization rate $e^{-2L}$.
 
 By the Aizenman–Lieb Beta-function identity verified symbolically,
 $$\frac{B(\gamma_0 + 1 + d/2,\, \gamma - \gamma_0)}{B(\gamma_0 + 1,\, \gamma - \gamma_0)} = \frac{L_{\gamma,d}^{\mathrm{cl}}}{L_{\gamma_0,d}^{\mathrm{cl}}} \qquad (\gamma > \gamma_0),$$
 so Read–Schulz (`arXiv:2609.10478v2`, Theorem 2) extends from $\gamma = 1$ to all $\gamma \ge 1$ as $L_{\gamma,2} \le (2/\sqrt{3}) L_{\gamma,2}^{\mathrm{cl}}$ (giving $L_{1,2} \le 1/(4\sqrt{3}\pi) = 0.04594407461848267\ldots$), but cannot lift downward to $\gamma < 1$.
+
+For **$1/2 \le \gamma < 1$**, dimensional slicing via **Hundertmark–Laptev–Weidl** (`arXiv:math-ph/9906013v1`, DOI `10.1007/s002220000077`, Corollary 3.5 & proof of Theorem 4.1) gives the operator-valued constant $L_{1/2,1}^{\mathrm{op}} = 2 L_{1/2,1}^{\mathrm{cl}} = 1/2$ and hence, because $L_{1/2,1}^{\mathrm{cl}} L_{1,1}^{\mathrm{cl}} = \frac{1}{4}\cdot\frac{2}{3\pi} = \frac{1}{6\pi} = L_{1/2,2}^{\mathrm{cl}}$ (verified symbolically in `SymPy`),
+$$L_{1/2,2} \le \frac{1}{2}\, L_{1,1}, \qquad \frac{L_{1/2,2}}{L_{1/2,2}^{\mathrm{cl}}} \le 2\,\frac{L_{1,1}}{L_{1,1}^{\mathrm{cl}}}.$$
+(Note that Frank's survey `arXiv:2007.09326`, Section 4.5, p. 19 writes the shorthand $L_{1/2,d} \le 2 L_{1,d-1}$ for the ratio factor `2` — giving $L_{\gamma,d} \le 2.912\, L_{\gamma,d}^{\mathrm{cl}}$ for $1/2 \le \gamma < 1, d \ge 2$ when combined with FHJN's `1.456` and Aizenman–Lieb; exact $2\times 1.45579 = 2.91158$. With Corso–Ried 2025 `1.44655`, this becomes `2.89310`.) Plugging in the sharp scalar 1D constant $L_{1,1} = \frac{4}{3\sqrt{3}\pi} = \frac{2}{\sqrt{3}} L_{1,1}^{\mathrm{cl}}$ from Read–Schulz (`arXiv:2609.10478v2`, Theorem 1) and applying Aizenman–Lieb monotonicity gives
+$$L_{\gamma,2} \le \frac{4}{\sqrt{3}}\, L_{\gamma,2}^{\mathrm{cl}} \approx 2.309401\, L_{\gamma,2}^{\mathrm{cl}} \qquad \left(\frac{1}{2} \le \gamma < 1\right),$$
+in particular $L_{1/2,2} \le \frac{2}{3\sqrt{3}\pi} = 0.12251753231595379\ldots$ (cross-checked in 80-dps Arb and C++17).
 
 ### 1.3 Optimized Lieb Birman–Schwinger Bound and Baur Lower Bound (80-dps Arb)
 
@@ -139,11 +145,13 @@ Since $Q_3(r) \sim A_{K_0} \sqrt{\pi/(2r)}\, e^{-r}$, we have $S \sim C_S \sqrt{
 
 At $L \ge 14$ the `r_stop = 16` spline-tail floor reaches $\sim 4\text{–}12\times 10^{-12}$ across all $\gamma \in [0.75, 1.10]$ (all flagged `beats=False`). Unequal-scale pairs $Q_1^2 + \lambda^2 Q_2(\lambda(x - L e_1))^2$ at $\gamma = 1$ ($\lambda \in \{0.5, 0.25\}$, $L \in \{5, 8, 12\}$) are strictly negative throughout (e.g., $-2.363\times 10^{-6}$ at $\lambda=0.5, L=12$ and $-4.014\times 10^{-4}$ at $\lambda=0.25, L=12$).
 
-By contrast, for **$\gamma > 1$** — directly confirming Frank–Gontier–Lewin (`arXiv:2002.04964v3`, Theorem 2) and numerically refuting Levitt's (2014) conjecture that $L_{\gamma,2} = L_{\gamma,2}^{(1)}$ up to $\gamma_{\mathrm{c},2} \approx 1.165$ — our variational two-soliton lower bound strictly exceeds $L_{\gamma,2}^{(1)}$:
+By contrast, for **$\gamma > 1$**, Frank, Gontier, and Lewin (`arXiv:2002.04964v3`, Theorem 2) **already proved** that $L_{\gamma,2}^{(1)} < L_{\gamma,2}^{(2)} \le L_{\gamma,2}$ for all $\gamma > 1$ in $d = 2$ (disproving Levitt's 2014 conjecture that $L_{\gamma,2} = L_{\gamma,2}^{(1)}$ up to $\gamma_{\mathrm{c},2} \approx 1.165$). Our variational two-soliton evaluation below is strictly a **numerical illustration of FGL Theorem 2, NOT a new disproof**:
 
 - $\gamma = 1.15 < \gamma_{\mathrm{c},2}$: switches from $-4.581\times 10^{-8}$ at $L=8.0$ to **$+1.189\times 10^{-8}$** at $L = 9.0$ and $+4.282\times 10^{-9}$ at $L = 10.0$ (`beats=True`).
 - $\gamma = 1.20$: **$+1.110\times 10^{-6}$** at $L = 7.0$ (`beats=True`).
 - $\gamma = 1.50$: **$+1.808\times 10^{-4}$** at $L = 5.0$ (`beats=True`).
+
+On the remaining open interval $\gamma \in (\gamma_0, 1]$, this section does **not** prove $L_{\gamma,2} = L_{\gamma,2}^{(1)}$; its new content consists solely of explicit numerical values of the equal-scale overlap ratio $2 S I_{1,3}/I_{2,2}$ and unequal-scale checks at $\gamma = 1$, all consistent with one-bound-state optimality.
 
 ---
 
@@ -160,7 +168,23 @@ For $A \mapsto \operatorname{Tr} A_-^\gamma$, $f(t) = (-t)^\gamma$ ($t<0$) has $
 Across $\gamma \le 1$, **no** well-resolved multi-bound-state potential in any family exceeded $L_{\gamma,2}^{(1)}$:
 
 - **Radial multi-bound-state SCF** ($m = 0, \dots, 3$, $N = 2\text{–}16$, modes `two_s`, `ring_sp`, `ring_wide`, `multi_disk`, `double_shell`): max ratio on $\gamma \le 1$ is **$0.972881$** ($\gamma = 1.00$, `ring_sp`, $N = 8$). The radial multi-state branch stays below $1$ at $\gamma = 1.150$ ($0.993753$), $1.160$ ($0.996867$), and $1.165$ ($0.998603$), crossing above $1$ at $\gamma = 1.200$ ($1.010661$) and $\gamma = 1.250$ ($1.027245$), matching Levitt (2014) Table 1. (Caveat: at $\gamma = 0.25$, the sharp $s=9$ spike under-resolved the single-state benchmark to $0.7367$; all $\gamma \ge 0.50$ single-state benchmarks agree with Theorem 2 within $0.3\%$.)
-- **Full 2D FFT non-radial SCF** (`dimer`, `dimer_asym`, `triangle`, `square4`, `ring_pert`, re-evaluated on a $2\times$ finer zero-padded grid $2M$): max over the 11 Nyquist- and rim-resolved runs on $\gamma \le 1$ is **$0.986587$** ($\gamma = 0.50$, `square4`, $N=5$, `nyq=0.332`, `rim=7.68e-7`). Max over *all* 25 runs on $\gamma \le 1$ after $2M$ refinement is **$0.999038$** (strictly $< 1$).
+- **Full 2D FFT non-radial SCF** (`dimer`, `dimer_asym`, `triangle`, `square4`, `ring_pert`, re-evaluated on a $2\times$ finer zero-padded grid $2M$; at $\gamma = 1.00$ upgraded to $L_{\mathrm{box}}=28, M=80$ for the four multi-center geometries and $L_{\mathrm{box}}=16, M=64$ for `ring_pert`): **all 5/5 runs at $\gamma = 1.00$ now satisfy `well_resolved = true`** (`nyq_c < 0.45`, `rim < 0.05`, $|Q_{2M} - Q_M|/Q_{2M} < 0.02$), with max ratio **`0.996719`** across all 16 resolved runs on $\gamma \le 1$ (and also `0.996719` across all 25 runs after $2M$ refinement). Table below gives both the 5 baseline $\gamma = 1.00$ runs and 6 larger-box / finer-mesh convergence runs (6/6 `well_resolved = true`, max **`0.997274`**):
+
+| Geometry | $L_{\mathrm{box}}$ | $M$ | $N$ | Coarse/$L_{1,2}^{(1)}$ | $2M$-refined/$L_{1,2}^{(1)}$ | Rel. diff. | $h\sqrt{|E_1|}$ | Rim prob. | `well_resolved` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `dimer` | $28$ | $80$ | $4$ | $0.996719$ | $0.996719$ | $2.33\times 10^{-7}$ | $0.346$ | $2.83\times 10^{-2}$ | `True` |
+| `dimer` | $36$ | $96$ | $4$ | $0.997282$ | $0.997274$ | $7.96\times 10^{-6}$ | $0.376$ | $2.69\times 10^{-2}$ | `True` |
+| `dimer_asym` | $28$ | $80$ | $4$ | $0.977596$ | $0.977596$ | $1.88\times 10^{-7}$ | $0.326$ | $1.07\times 10^{-5}$ | `True` |
+| `dimer_asym` | $36$ | $96$ | $4$ | $0.976881$ | $0.976881$ | $5.21\times 10^{-7}$ | $0.351$ | $3.67\times 10^{-7}$ | `True` |
+| `triangle` | $28$ | $80$ | $4$ | $0.985365$ | $0.985363$ | $2.32\times 10^{-6}$ | $0.383$ | $7.85\times 10^{-8}$ | `True` |
+| `triangle` | $36$ | $96$ | $4$ | $0.985444$ | $0.985437$ | $7.43\times 10^{-6}$ | $0.411$ | $3.73\times 10^{-10}$ | `True` |
+| `square4` | $28$ | $80$ | $5$ | $0.987937$ | $0.987936$ | $7.39\times 10^{-7}$ | $0.375$ | $4.23\times 10^{-8}$ | `True` |
+| `square4` | $36$ | $96$ | $5$ | $0.987993$ | $0.987990$ | $2.97\times 10^{-6}$ | $0.402$ | $1.62\times 10^{-10}$ | `True` |
+| `ring_pert` | $16$ | $64$ | $4$ | $0.995548$ | $0.995547$ | $5.68\times 10^{-7}$ | $0.336$ | $4.52\times 10^{-7}$ | `True` |
+| `ring_pert` | $16$ | $88$ | $4$ | $0.995547$ | $0.995547$ | $4.48\times 10^{-10}$ | $0.245$ | $2.94\times 10^{-7}$ | `True` |
+| `ring_pert` | $20$ | $80$ | $4$ | $0.995548$ | $0.995547$ | $5.76\times 10^{-7}$ | $0.336$ | $2.40\times 10^{-9}$ | `True` |
+
+  *(Caveat: on `dimer`, the two bumps continue to repel outward slowly during 30 SCF iterations, leaving `rim` at $2.7\text{–}2.8\times 10^{-2}$ — below the $0.05$ cutoff so `well_resolved = True`, but representing a non-stationary separating-bump snapshot consistent with Theorem 3 and Levitt 2014 rather than a localized multi-well extremizer.)*
 - **2D periodic square and triangular Bloch-band lattices** ($a \in \{4.0, 5.5, 7.5\}$, $v_0 \in \{1.5, 3.0, 5.0\}$, $5\times 5$ Monkhorst–Pack grid): max on $\gamma \le 1$ is **$0.987573$** ($\gamma = 0.90$, square lattice, $a=7.5, v_0=1.5$).
 
 ### 4.3 Caught Nyquist Aliasing Probe ($\gamma = 0.50$, `ring_pert`)
@@ -188,23 +212,29 @@ and the Choquet representation of convex functions as positive superpositions of
 
 ### Current Best Rigorous Bounds in $d = 2$
 
-At $\gamma = 1$, historical upper bounds on $L_{1,2} / L_{1,2}^{\mathrm{cl}}$ progressed from Dolbeault–Laptev–Loss (2008) $\pi/2 \approx 1.570796$, to Frank–Hundertmark–Jex–Nam (2021) $(0.471851)^{-1/2} \approx 1.45579$, to Corso–Ried (2025, cited in `arXiv:2609.10478v2`) $1.44655$, to Read–Schulz (2026) $2/\sqrt{3} \approx 1.154701$. Our unified bracket is:
+By exponent regime (all ratios expressed as $L_{\gamma,2} / L_{\gamma,2}^{\mathrm{cl}}$):
 
-| $\gamma$ | Lower bound $/L_{\gamma,2}^{\mathrm{cl}}$ | Upper bound $/L_{\gamma,2}^{\mathrm{cl}}$ | Upper-bound source | UB/LB factor |
-|---:|---:|---:|---|---:|
-| $0.05$ | $8.896991$ | $25.790223$ | Lieb BS ($a_{\mathrm{opt}}$) | $2.898758$ |
-| $0.10$ | $5.003854$ | $15.322167$ | Lieb BS ($a_{\mathrm{opt}}$) | $3.062073$ |
-| $0.25$ | $2.506872$ | $8.922985$ | Lieb BS ($a_{\mathrm{opt}}$) | $3.559410$ |
-| $0.50$ | $1.577324$ | $6.846856$ | Lieb BS ($a_{\mathrm{opt}}$) | $4.340806$ |
-| $0.75$ | $1.245193$ | $6.252670$ | Lieb BS ($a_{\mathrm{opt}}$) | $5.021446$ |
-| $0.90$ | $1.131435$ | $6.096490$ | Lieb BS ($a_{\mathrm{opt}}$) | $5.388280$ |
-| $1.00$ | $1.073966$ | $1.154701$ | Read–Schulz (2026) | $1.075174$ |
-| $1.10$ | $1.026655$ | $1.154701$ | Read–Schulz + AL | $1.124721$ |
-| $1.15$ | $1.006004$ | $1.154701$ | Read–Schulz + AL | $1.147809$ |
-| $1.20$ | $1.000000$ | $1.154701$ | Read–Schulz + AL | $1.154701$ |
-| $1.50$ | $1.000000$ | $1.154701$ | Read–Schulz + AL | $1.154701$ |
+- **$\gamma \ge 1$:** Historical upper bounds at $\gamma = 1$ progressed from Dolbeault–Laptev–Loss (2008) $\pi/2 \approx 1.570796$, to Frank–Hundertmark–Jex–Nam (2021) $(0.471851)^{-1/2} \approx 1.45579$, to Corso–Ried (2025, cited in `arXiv:2609.10478v2`) $1.44655$, to **Read–Schulz (2026)** `arXiv:2609.10478v2` Theorem 2: **$2/\sqrt{3} \approx 1.154701$** (extended to $\gamma > 1$ via Aizenman–Lieb).
+- **$1/2 \le \gamma < 1$:** Frank's survey (`arXiv:2007.09326`, Section 4.5, p. 19) **already established $2.912$** (via Hundertmark–Laptev–Weidl 2000 `arXiv:math-ph/9906013v1` Cor. 3.5 & Thm. 4.1 + FHJN $1.456$ + Aizenman–Lieb; exact $2\times 1.45579 = 2.91158$, or `2.89310` with Corso–Ried 2025 `1.44655`). Replacing FHJN with Read–Schulz (`arXiv:2609.10478v2`, Theorem 1: $L_{1,1}/L_{1,1}^{\mathrm{cl}} = 2/\sqrt{3}$) in the same HLW slicing + Aizenman–Lieb argument yields **$4/\sqrt{3} \approx 2.309401$** (far below the Lieb Birman–Schwinger hinge bound `6.096490–6.846856` mistakenly listed in Revision 0 of this table).
+- **$0 < \gamma < 1/2$:** Optimized Lieb Birman–Schwinger hinge bound (`Lieb BS (a_opt)`) is shown below; for $0 < \gamma \le \gamma_0$, Frank & Ivanisvili (`arXiv:2612.36743v1`) close the entire gap by proving $L_{\gamma,2} = L_{\gamma,2}^{(1)}$. (Note: we do not assert that no tighter specialized constant exists for $0 < \gamma < 1/2$ outside the sources audited here.)
 
-For $0 < \gamma \le \gamma_0$, Frank & Ivanisvili (`arXiv:2612.36743v1`) close the entire factor-$e$ gap by proving $L_{\gamma,2} = L_{\gamma,2}^{(1)}$.
+Our corrected unified bracket is:
+
+| $\gamma$ | Lower bound $/L_{\gamma,2}^{\mathrm{cl}}$ | Upper bound $/L_{\gamma,2}^{\mathrm{cl}}$ | Upper-bound source | Frank (2020) Sec. 4.5 | Lieb BS ($a_{\mathrm{opt}}$) | UB/LB factor |
+|---:|---:|---:|---|---:|---:|---:|
+| $0.05$ | $8.896991$ | $25.790223$ | Lieb BS ($a_{\mathrm{opt}}$) | — | $25.790223$ | $2.898758$ |
+| $0.10$ | $5.003854$ | $15.322167$ | Lieb BS ($a_{\mathrm{opt}}$) | — | $15.322167$ | $3.062073$ |
+| $0.25$ | $2.506872$ | $8.922985$ | Lieb BS ($a_{\mathrm{opt}}$) | — | $8.922985$ | $3.559410$ |
+| $0.50$ | $1.577324$ | $2.309401$ | HLW (2000) + Read–Schulz (2026) + AL | $2.912$ | $6.846856$ | $1.464126$ |
+| $0.75$ | $1.245193$ | $2.309401$ | HLW (2000) + Read–Schulz (2026) + AL | $2.912$ | $6.252670$ | $1.854653$ |
+| $0.90$ | $1.131435$ | $2.309401$ | HLW (2000) + Read–Schulz (2026) + AL | $2.912$ | $6.096490$ | $2.041125$ |
+| $1.00$ | $1.073966$ | $1.154701$ | Read–Schulz (2026) | — | $6.033978$ | $1.075174$ |
+| $1.10$ | $1.026655$ | $1.154701$ | Read–Schulz + AL | — | $5.993997$ | $1.124721$ |
+| $1.15$ | $1.006004$ | $1.154701$ | Read–Schulz + AL | — | $5.980570$ | $1.147809$ |
+| $1.20$ | $1.000000$ | $1.154701$ | Read–Schulz + AL | — | $5.970762$ | $1.154701$ |
+| $1.50$ | $1.000000$ | $1.154701$ | Read–Schulz + AL | — | $5.966755$ | $1.154701$ |
+
+For $0 < \gamma \le \gamma_0$, Frank & Ivanisvili (`arXiv:2612.36743v1`) close the entire factor-$e$ gap by proving $L_{\gamma,2} = L_{\gamma,2}^{(1)}$. (For completeness, replacing FHJN with Corso–Ried 2025 `1.44655` in HLW slicing gives `2.89310` on $1/2 \le \gamma < 1$, also strictly looser than $4/\sqrt{3} \approx 2.309401$.)
 
 ---
 
@@ -212,7 +242,7 @@ For $0 < \gamma \le \gamma_0$, Frank & Ivanisvili (`arXiv:2612.36743v1`) close t
 
 Compiled with `g++ -std=c++17 -O2 -Wall -Wextra -Werror` (`scripts/cpp_crosscheck.cpp`):
 
-- **T1:** Composite 64-panel 16-pt Gauss–Legendre $E_1(a)$, Baur Prop. 2.1, and Read–Schulz agree with 80-dps Flint/Arb to relative error **`1.695496e-19`**.
+- **T1:** Composite 64-panel 16-pt Gauss–Legendre $E_1(a)$, Baur Prop. 2.1, Read–Schulz ($L_{1,2} \le 0.0459440746184827$), and HLW + Read–Schulz ($L_{1/2,2} \le 0.122517532315954$) agree with 80-dps Flint/Arb to relative error **`1.695496e-19`**.
 - **T2:** Independent `long double` RK4 + bisection shooting recovers Townes $Q_3(0) = 2.20620086431896$, $\|Q_3\|_2^2 = 11.7008965248876$, $L_{1,2}^{(1)} = 0.0427317683680484$, $L_{1,2}^{(1)}/L_{1,2}^{\mathrm{cl}} = 1.07396647663969$, and crossover $\gamma_{\mathrm{c},2} = 1.16537807503883$ (`MAX_POH=1.27e-6`, `MAX_NEH=2.18e-6`).
 - **T4:** Exact Sturm-sequence symmetric tridiagonal eigensolver confirms exported radial multi-bound-state potentials at $\gamma \in \{0.50, 1.00, 1.15, 1.20\}$ ($N = 4, 8, 15, 13$) with max relative error **`2.375434e-13`** (`CPP_CROSSCHECK=PASS`).
 
@@ -220,4 +250,4 @@ Compiled with `g++ -std=c++17 -O2 -Wall -Wextra -Werror` (`scripts/cpp_crosschec
 
 ## Literature Audit Summary
 
-All 16 sources listed in `data/sources_audit.json` passed HTTP `200` verification (OpenRSI problem page, 8 arXiv pages, and 7 Crossref DOI API records). All 4 card sources plus `arXiv:2612.36743v1`, `arXiv:2612.37724v1`, `arXiv:1206.1473`, and `arXiv:2002.04963v2` were downloaded into private scratch and audited from full extracted PDF/HTML text without redistributing any PDF, HTML, or `.tex` files. Note that `arXiv:2612.36743v1` (22 Dec 2026) cites an additional preprint (OpenAI, Sep 2026) for 1D $1/2 < \gamma < 1$; because we did not open or audit it, it is not relied upon for any theorem or numerical bound here.
+All 17 sources listed in `data/sources_audit.json` passed HTTP `200` verification (OpenRSI problem page, 9 arXiv pages including Hundertmark–Laptev–Weidl `arXiv:math-ph/9906013v1`, and 7 Crossref DOI API records). All 4 card sources plus `arXiv:2612.36743v1`, `arXiv:2612.37724v1`, `arXiv:1206.1473`, `arXiv:2002.04963v2`, and `arXiv:math-ph/9906013v1` were downloaded into private scratch and audited from full extracted PDF/HTML text without redistributing any PDF, HTML, or `.tex` files. Note that `arXiv:2612.36743v1` (22 Dec 2026) cites an additional preprint (OpenAI, Sep 2026) for 1D $1/2 < \gamma < 1$; because we did not open or audit it, it is not relied upon for any theorem or numerical bound here.

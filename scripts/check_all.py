@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Master self-verifier and 28-test adversarial tamper suite for PC-2312.
+"""Master self-verifier and 29-test adversarial tamper suite for PC-2312.
 Dynamically verifies:
   - python3 -O / PYTHONOPTIMIZE refusal
   - SHA-256 manifest integrity (exact file list & digests)
@@ -7,7 +7,7 @@ Dynamically verifies:
   - Zero-dependency ISO C++17 compilation (-std=c++17 -O2 -Wall -Wextra -Werror) & execution
   - Source audit consistency (zero redistributed PDFs/.tex)
   - PYC_COUNT=0, LEAK_HITS=0, balanced Markdown math, zero nested ### / > ```math
-  - 28 adversarial tamper tests in temporary directories!
+  - 29 adversarial tamper tests in temporary directories!
 """
 from __future__ import annotations
 
@@ -130,14 +130,25 @@ def verify_t1(root: str) -> None:
     assert abs(float(d["constants_80dps"]["L_cl_1_2"]) - 1.0 / (8.0 * pi)) < 1e-12
     assert abs(float(d["constants_80dps"]["read_schulz_factor"]) - 2.0 / math.sqrt(3.0)) < 1e-12
     assert abs(float(d["constants_80dps"]["read_schulz_L_1_2_ub"]) - (2.0 / math.sqrt(3.0)) / (8.0 * pi)) < 1e-12
+    assert abs(float(d["constants_80dps"]["hlw_read_schulz_factor"]) - 4.0 / math.sqrt(3.0)) < 1e-12
+    assert abs(float(d["constants_80dps"]["hlw_read_schulz_L_half_2_ub"]) - (4.0 / math.sqrt(3.0)) / (6.0 * pi)) < 1e-12
+    assert d["constants_80dps"]["frank_2020_sec45_factor"] == "2.912"
     assert d["baur_prop21_gt_cor22_all_grid"] is True
     assert d["sympy_proofs"]["fgl_critical_exponents_by_d"]["2"] == "1"
+    assert d["sympy_proofs"]["laptev_weidl_hlw_slicing_identity_verified"] is True
     for r in d["grid"]:
+        gval = float(r["gamma"])
         lub = float(r["lieb_ub"])
         b21 = float(r["baur_prop21_lb"])
         res = float(r["lieb_stationarity_res"])
+        ub_ratio = float(r["best_known_ub_over_Lcl"])
         assert lub > b21, f"T1 inversion at {r['gamma']}"
         assert res < 1e-30, f"T1 stationarity residual too large at {r['gamma']}"
+        if gval >= 1.0:
+            assert ub_ratio <= 2.0 / math.sqrt(3.0) + 1e-12, f"T1 UB too loose at {r['gamma']}: {ub_ratio}"
+        elif gval >= 0.5:
+            assert ub_ratio <= 4.0 / math.sqrt(3.0) + 1e-12, f"T1 UB too loose at {r['gamma']}: {ub_ratio}"
+            assert ub_ratio < 2.912, f"T1 UB exceeds Frank 2020 Sec 4.5 at {r['gamma']}: {ub_ratio}"
     gap_e = abs(float(d["small_gamma_factor_e_check"]["lieb_ub_over_baur_prop21"]) - math.e)
     assert gap_e < 0.01
 
@@ -179,6 +190,8 @@ def verify_t3(root: str) -> None:
         if v["gamma"] >= 1.15:
             assert v["beats_L1_2d"] is True, f"T3 should confirm FGL beat at gamma={k}"
     assert "gamma_1_excess_potential_form" in d["sympy_proofs"]
+    note = d.get("fgl_attribution_note", "")
+    assert "arXiv:2002.04964" in note and "Theorem 2" in note and "NOT a new disproof" in note
 
 
 def verify_t4(root: str) -> None:
@@ -189,6 +202,11 @@ def verify_t4(root: str) -> None:
                 assert m["monotone_violations_ge1"] == 0, f"T4 Levitt monotonicity violated at g={r['gamma']} mode={m['mode']}"
         if r["gamma"] >= 0.50:
             assert 0.995 <= r["single_ratio_over_L1"] <= 1.005, f"T4 single state drift at g={r['gamma']}: {r['single_ratio_over_L1']}"
+    g1_fft = [r for r in d["fft_2d_results"] if abs(r["gamma"] - 1.0) < 1e-12]
+    assert len(g1_fft) == 5 and all(r["well_resolved"] for r in g1_fft), "T4 gamma=1 non-radial FFT runs must all be well_resolved"
+    assert all(r["ratio_fine_over_L1"] < 1.0 for r in g1_fft)
+    g1_conv = d.get("fft_2d_gamma1_convergence", [])
+    assert len(g1_conv) == 6 and all(r["well_resolved"] for r in g1_conv) and all(r["ratio_fine_over_L1"] < 1.0 for r in g1_conv)
 
 
 def verify_t5(root: str) -> None:
@@ -201,6 +219,12 @@ def verify_t5(root: str) -> None:
         gkey = round(float(pt["gamma"]), 6)
         if gkey in t1_map:
             assert abs(pt["p1_ub"] - t1_map[gkey]) / t1_map[gkey] < 1e-6, f"T5 vs T1 Lieb UB mismatch at {gkey}"
+    for row in d["synthesis_table"]:
+        if row["gamma"] >= 1.0:
+            assert row["best_known_ub_over_Lcl"] <= 2.0 / math.sqrt(3.0) + 1e-12, f"T5 UB too loose at {row['gamma']}"
+        elif row["gamma"] >= 0.5:
+            assert row["best_known_ub_over_Lcl"] <= 4.0 / math.sqrt(3.0) + 1e-12, f"T5 UB too loose at {row['gamma']}"
+            assert row["best_known_ub_over_Lcl"] < 2.912, f"T5 UB exceeds Frank 2020 Sec 4.5 at {row['gamma']}"
     assert len(d["synthesis_table"]) >= 10
 
 
@@ -398,6 +422,16 @@ def run_tamper_suite(root: str) -> int:
 
         # 28. Markdown math delimiter / nested header tamper
         expect_fail("md_unbalanced_dd", lambda: verify_math_md("$$ x = 1\n", "tamper.md")); passed += 1
+
+        # 29. T1 regression to loose Lieb-BS bound (6.85 * L_cl) at gamma = 0.5 rejected
+        c = fresh_copy()
+        p = os.path.join(c, "data", "results_t1.json")
+        d = json.load(open(p))
+        for r in d["grid"]:
+            if r["gamma"] == "0.5":
+                r["best_known_ub_over_Lcl"] = "6.8468555"
+        json.dump(d, open(p, "w"))
+        expect_fail("t1_half_regression_685", lambda c=c: verify_t1(c)); passed += 1
     finally:
         shutil.rmtree(tmp_dir, ignore_errors=True)
     return passed
@@ -425,7 +459,7 @@ def main() -> None:
         print(line)
     print(f"PYC_COUNT={pyc_count}")
     print(f"LEAK_HITS={leak_hits}")
-    print(f"TAMPER_TESTS_REJECTED={tamper_passed}/28")
+    print(f"TAMPER_TESTS_REJECTED={tamper_passed}/29")
     print("VERIFY_ALL=PASS")
 
 

@@ -322,9 +322,12 @@ int main(int argc, char** argv) {
         long double lub1_cpp = lieb_ub_at(1.0L, a1_ref, glx, glw);
         long double b21_cpp = baur_prop21(1.0L);
         long double rs_cpp = (2.0L / std::sqrt(3.0L)) / (8.0L * PI_L);
-        long double t1_err = std::max(std::fabsl(lub1_cpp - lub1_ref) / lub1_ref,
-                                      std::fabsl(b21_cpp - b21_ref) / b21_ref);
-        std::cout << "CPP_T1_REL_ERR=" << t1_err << " RS_UB=" << rs_cpp << "\n";
+        long double hlw_rs_ref = std::stold(extract_string(t1_txt, "hlw_read_schulz_L_half_2_ub", 0));
+        long double hlw_rs_cpp = (4.0L / std::sqrt(3.0L)) / (6.0L * PI_L);
+        long double t1_err = std::max({std::fabsl(lub1_cpp - lub1_ref) / lub1_ref,
+                                       std::fabsl(b21_cpp - b21_ref) / b21_ref,
+                                       std::fabsl(hlw_rs_cpp - hlw_rs_ref) / hlw_rs_ref});
+        std::cout << "CPP_T1_REL_ERR=" << t1_err << " RS_UB=" << rs_cpp << " HLW_RS_UB=" << hlw_rs_cpp << "\n";
         if (t1_err > 1e-12L) return 2;
 
         // (2) T2 independent long-double RK4 shooting
