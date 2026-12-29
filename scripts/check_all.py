@@ -22,9 +22,11 @@ import sys
 import tempfile
 
 if not __debug__ or sys.flags.optimize != 0:
-    raise SystemExit("ERROR: python3 -O / PYTHONOPTIMIZE is refused.")
+    sys.stderr.write("ERROR: python3 -O / PYTHONOPTIMIZE is refused.\n")
+    raise SystemExit(2)
 if os.environ.get("PYTHONOPTIMIZE", "") != "":
-    raise SystemExit("ERROR: PYTHONOPTIMIZE environment variable is refused.")
+    sys.stderr.write("ERROR: PYTHONOPTIMIZE environment variable is refused.\n")
+    raise SystemExit(2)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MANIFEST_PATH = os.path.join(ROOT, "manifest.json")
@@ -269,17 +271,17 @@ def run_tamper_suite(root: str) -> int:
             check=True,
         )
 
-        # 1. python3 -O refused
+        # 1. python3 -O refused (exit 2)
         r = subprocess.run([sys.executable, "-O", "-B", os.path.join(root, "scripts", "prove_theorem_1.py")],
                            capture_output=True, text=True)
-        assert r.returncode != 0, "python3 -O was not refused"
+        assert r.returncode == 2, f"python3 -O returned {r.returncode}, expected 2"
         passed += 1
 
-        # 2. PYTHONOPTIMIZE=1 refused
+        # 2. PYTHONOPTIMIZE=1 refused (exit 2)
         env = dict(os.environ, PYTHONOPTIMIZE="1")
         r = subprocess.run([sys.executable, "-B", os.path.join(root, "scripts", "check_all.py")],
                            env=env, capture_output=True, text=True)
-        assert r.returncode != 0, "PYTHONOPTIMIZE=1 was not refused"
+        assert r.returncode == 2, f"PYTHONOPTIMIZE=1 returned {r.returncode}, expected 2"
         passed += 1
 
         def fresh_copy() -> str:

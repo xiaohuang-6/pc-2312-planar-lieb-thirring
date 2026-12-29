@@ -3,7 +3,7 @@ set -euo pipefail
 
 if [[ "${PYTHONOPTIMIZE:-}" != "" ]]; then
   echo "ERROR: PYTHONOPTIMIZE must not be set (python3 -O is refused)." >&2
-  exit 1
+  exit 2
 fi
 
 export PYTHONDONTWRITEBYTECODE=1

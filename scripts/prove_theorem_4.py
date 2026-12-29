@@ -19,9 +19,11 @@ import os
 import sys
 
 if not __debug__ or sys.flags.optimize != 0:
-    raise SystemExit("ERROR: python3 -O / PYTHONOPTIMIZE is refused.")
+    sys.stderr.write("ERROR: python3 -O / PYTHONOPTIMIZE is refused.\n")
+    raise SystemExit(2)
 if os.environ.get("PYTHONOPTIMIZE", "") != "":
-    raise SystemExit("ERROR: PYTHONOPTIMIZE environment variable is refused.")
+    sys.stderr.write("ERROR: PYTHONOPTIMIZE environment variable is refused.\n")
+    raise SystemExit(2)
 
 import numpy as np
 import sympy as sp
