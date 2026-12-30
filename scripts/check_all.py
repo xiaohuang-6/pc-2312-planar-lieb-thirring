@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Master self-verifier and 29-test adversarial tamper suite for PC-2312.
+"""Master self-verifier and 32-test adversarial tamper suite for PC-2312.
 Dynamically verifies:
   - python3 -O / PYTHONOPTIMIZE refusal
   - SHA-256 manifest integrity (exact file list & digests)
@@ -7,7 +7,7 @@ Dynamically verifies:
   - Zero-dependency ISO C++17 compilation (-std=c++17 -O2 -Wall -Wextra -Werror) & execution
   - Source audit consistency (zero redistributed PDFs/.tex)
   - PYC_COUNT=0, LEAK_HITS=0, balanced Markdown math, zero nested ### / > ```math
-  - 29 adversarial tamper tests in temporary directories!
+  - 32 adversarial tamper tests in temporary directories!
 """
 from __future__ import annotations
 
@@ -126,6 +126,14 @@ def scan_hygiene(root: str) -> tuple[int, int]:
     return pyc_count, leak_hits
 
 
+def R_oai_float(g: float) -> float:
+    if g >= 1.5:
+        return 1.0
+    if g <= 0.5:
+        return 2.0
+    return 2.0 * ((g - 0.5) / (g + 0.5)) ** (g - 0.5)
+
+
 def verify_t1(root: str) -> None:
     d = json.load(open(os.path.join(root, "data", "results_t1.json"), encoding="utf-8"))
     pi = math.pi
@@ -134,21 +142,36 @@ def verify_t1(root: str) -> None:
     assert abs(float(d["constants_80dps"]["read_schulz_L_1_2_ub"]) - (2.0 / math.sqrt(3.0)) / (8.0 * pi)) < 1e-12
     assert abs(float(d["constants_80dps"]["hlw_read_schulz_factor"]) - 4.0 / math.sqrt(3.0)) < 1e-12
     assert abs(float(d["constants_80dps"]["hlw_read_schulz_L_half_2_ub"]) - (4.0 / math.sqrt(3.0)) / (6.0 * pi)) < 1e-12
+    assert abs(float(d["constants_80dps"]["oai_slicing_factor_075"]) - R_oai_float(0.75) * R_oai_float(1.25)) < 1e-12
+    assert abs(float(d["constants_80dps"]["oai_slicing_factor_090"]) - R_oai_float(0.90) * R_oai_float(1.40)) < 1e-12
+    assert abs(float(d["constants_80dps"]["oai_slicing_factor_115"]) - R_oai_float(1.15)) < 1e-12
     assert d["constants_80dps"]["frank_2020_sec45_factor"] == "2.912"
     assert d["baur_prop21_gt_cor22_all_grid"] is True
     assert d["sympy_proofs"]["fgl_critical_exponents_by_d"]["2"] == "1"
     assert d["sympy_proofs"]["laptev_weidl_hlw_slicing_identity_verified"] is True
+    assert d["sympy_proofs"]["openai_matrix_slicing_identity_verified"] is True
     for r in d["grid"]:
         gval = float(r["gamma"])
         lub = float(r["lieb_ub"])
         b21 = float(r["baur_prop21_lb"])
         res = float(r["lieb_stationarity_res"])
         ub_ratio = float(r["best_known_ub_over_Lcl"])
+        arxiv_ratio = float(r["arxiv_peer_reviewed_ub_over_Lcl"])
         assert lub > b21, f"T1 inversion at {r['gamma']}"
         assert res < 1e-30, f"T1 stationarity residual too large at {r['gamma']}"
-        if gval >= 1.0:
+        if gval >= 1.5:
+            assert ub_ratio <= 1.0 + 1e-12, f"T1 LW UB too loose at {r['gamma']}: {ub_ratio}"
+            assert arxiv_ratio <= 1.0 + 1e-12, f"T1 LW arxiv UB too loose at {r['gamma']}: {arxiv_ratio}"
+        elif gval > 1.0:
+            assert ub_ratio <= R_oai_float(gval) + 1e-12, f"T1 OAI+LW UB too loose at {r['gamma']}: {ub_ratio}"
+            assert arxiv_ratio <= 2.0 / math.sqrt(3.0) + 1e-12, f"T1 RS+AL UB too loose at {r['gamma']}: {arxiv_ratio}"
+        elif gval == 1.0:
             assert ub_ratio <= 2.0 / math.sqrt(3.0) + 1e-12, f"T1 UB too loose at {r['gamma']}: {ub_ratio}"
-        elif gval >= 0.5:
+        elif gval > 0.5:
+            assert ub_ratio <= R_oai_float(gval) * R_oai_float(gval + 0.5) + 1e-12, f"T1 OAI slicing UB too loose at {r['gamma']}: {ub_ratio}"
+            assert arxiv_ratio <= 4.0 / math.sqrt(3.0) + 1e-12, f"T1 HLW+RS UB too loose at {r['gamma']}: {arxiv_ratio}"
+            assert ub_ratio < 4.0 / math.sqrt(3.0) < 2.912, f"T1 UB exceeds HLW+RS/Frank at {r['gamma']}: {ub_ratio}"
+        elif gval == 0.5:
             assert ub_ratio <= 4.0 / math.sqrt(3.0) + 1e-12, f"T1 UB too loose at {r['gamma']}: {ub_ratio}"
             assert ub_ratio < 2.912, f"T1 UB exceeds Frank 2020 Sec 4.5 at {r['gamma']}: {ub_ratio}"
     gap_e = abs(float(d["small_gamma_factor_e_check"]["lieb_ub_over_baur_prop21"]) - math.e)
@@ -222,11 +245,19 @@ def verify_t5(root: str) -> None:
         if gkey in t1_map:
             assert abs(pt["p1_ub"] - t1_map[gkey]) / t1_map[gkey] < 1e-6, f"T5 vs T1 Lieb UB mismatch at {gkey}"
     for row in d["synthesis_table"]:
-        if row["gamma"] >= 1.0:
-            assert row["best_known_ub_over_Lcl"] <= 2.0 / math.sqrt(3.0) + 1e-12, f"T5 UB too loose at {row['gamma']}"
-        elif row["gamma"] >= 0.5:
-            assert row["best_known_ub_over_Lcl"] <= 4.0 / math.sqrt(3.0) + 1e-12, f"T5 UB too loose at {row['gamma']}"
-            assert row["best_known_ub_over_Lcl"] < 2.912, f"T5 UB exceeds Frank 2020 Sec 4.5 at {row['gamma']}"
+        gv = row["gamma"]
+        if gv >= 1.5:
+            assert row["best_known_ub_over_Lcl"] <= 1.0 + 1e-12, f"T5 LW UB too loose at {gv}"
+        elif gv > 1.0:
+            assert row["best_known_ub_over_Lcl"] <= R_oai_float(gv) + 1e-12, f"T5 OAI+LW UB too loose at {gv}"
+        elif gv == 1.0:
+            assert row["best_known_ub_over_Lcl"] <= 2.0 / math.sqrt(3.0) + 1e-12, f"T5 UB too loose at {gv}"
+        elif gv > 0.5:
+            assert row["best_known_ub_over_Lcl"] <= R_oai_float(gv) * R_oai_float(gv + 0.5) + 1e-12, f"T5 OAI slicing UB too loose at {gv}"
+            assert row["best_known_ub_over_Lcl"] < 4.0 / math.sqrt(3.0) < 2.912
+        elif gv == 0.5:
+            assert row["best_known_ub_over_Lcl"] <= 4.0 / math.sqrt(3.0) + 1e-12, f"T5 UB too loose at {gv}"
+            assert row["best_known_ub_over_Lcl"] < 2.912, f"T5 UB exceeds Frank 2020 Sec 4.5 at {gv}"
     assert len(d["synthesis_table"]) >= 10
 
 
@@ -434,6 +465,36 @@ def run_tamper_suite(root: str) -> int:
                 r["best_known_ub_over_Lcl"] = "6.8468555"
         json.dump(d, open(p, "w"))
         expect_fail("t1_half_regression_685", lambda c=c: verify_t1(c)); passed += 1
+
+        # 30. T1 regression to 4/sqrt(3) (2.309401) at gamma = 0.75 rejected
+        c = fresh_copy()
+        p = os.path.join(c, "data", "results_t1.json")
+        d = json.load(open(p))
+        for r in d["grid"]:
+            if r["gamma"] == "0.75":
+                r["best_known_ub_over_Lcl"] = "2.3094010767"
+        json.dump(d, open(p, "w"))
+        expect_fail("t1_075_regression_2309", lambda c=c: verify_t1(c)); passed += 1
+
+        # 31. T1 regression to 2/sqrt(3) (1.154701) at gamma = 1.50 (LW gives 1.0) rejected
+        c = fresh_copy()
+        p = os.path.join(c, "data", "results_t1.json")
+        d = json.load(open(p))
+        for r in d["grid"]:
+            if r["gamma"] == "1.5":
+                r["best_known_ub_over_Lcl"] = "1.1547005383"
+        json.dump(d, open(p, "w"))
+        expect_fail("t1_150_regression_1155", lambda c=c: verify_t1(c)); passed += 1
+
+        # 32. T5 regression to 2.309401 at gamma = 0.90 rejected
+        c = fresh_copy()
+        p = os.path.join(c, "data", "results_t5.json")
+        d = json.load(open(p))
+        for row in d["synthesis_table"]:
+            if abs(row["gamma"] - 0.9) < 1e-9:
+                row["best_known_ub_over_Lcl"] = 2.3094010767
+        json.dump(d, open(p, "w"))
+        expect_fail("t5_090_regression_2309", lambda c=c: verify_t5(c)); passed += 1
     finally:
         shutil.rmtree(tmp_dir, ignore_errors=True)
     return passed
@@ -461,7 +522,7 @@ def main() -> None:
         print(line)
     print(f"PYC_COUNT={pyc_count}")
     print(f"LEAK_HITS={leak_hits}")
-    print(f"TAMPER_TESTS_REJECTED={tamper_passed}/29")
+    print(f"TAMPER_TESTS_REJECTED={tamper_passed}/32")
     print("VERIFY_ALL=PASS")
 
 

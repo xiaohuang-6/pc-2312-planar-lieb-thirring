@@ -324,10 +324,28 @@ int main(int argc, char** argv) {
         long double rs_cpp = (2.0L / std::sqrt(3.0L)) / (8.0L * PI_L);
         long double hlw_rs_ref = std::stold(extract_string(t1_txt, "hlw_read_schulz_L_half_2_ub", 0));
         long double hlw_rs_cpp = (4.0L / std::sqrt(3.0L)) / (6.0L * PI_L);
+        auto R_oai_ld = [](long double g) -> long double {
+            if (g >= 1.5L) return 1.0L;
+            return 2.0L * std::pow((g - 0.5L) / (g + 0.5L), g - 0.5L);
+        };
+        long double oai075_ref = std::stold(extract_string(t1_txt, "oai_slicing_L_075_2_ub", 0));
+        long double oai090_ref = std::stold(extract_string(t1_txt, "oai_slicing_L_090_2_ub", 0));
+        long double oai115_ref = std::stold(extract_string(t1_txt, "oai_slicing_L_115_2_ub", 0));
+        long double oai075_cpp = (R_oai_ld(0.75L) * R_oai_ld(1.25L)) / (4.0L * PI_L * 1.75L);
+        long double oai090_cpp = (R_oai_ld(0.90L) * R_oai_ld(1.40L)) / (4.0L * PI_L * 1.90L);
+        long double oai115_cpp = R_oai_ld(1.15L) / (4.0L * PI_L * 2.15L);
+        long double lw150_cpp = 1.0L / (4.0L * PI_L * 2.50L);
         long double t1_err = std::max({std::fabsl(lub1_cpp - lub1_ref) / lub1_ref,
                                        std::fabsl(b21_cpp - b21_ref) / b21_ref,
-                                       std::fabsl(hlw_rs_cpp - hlw_rs_ref) / hlw_rs_ref});
-        std::cout << "CPP_T1_REL_ERR=" << t1_err << " RS_UB=" << rs_cpp << " HLW_RS_UB=" << hlw_rs_cpp << "\n";
+                                       std::fabsl(hlw_rs_cpp - hlw_rs_ref) / hlw_rs_ref,
+                                       std::fabsl(oai075_cpp - oai075_ref) / oai075_ref,
+                                       std::fabsl(oai090_cpp - oai090_ref) / oai090_ref,
+                                       std::fabsl(oai115_cpp - oai115_ref) / oai115_ref});
+        std::cout << "CPP_T1_REL_ERR=" << t1_err << " RS_UB=" << rs_cpp << " HLW_RS_UB=" << hlw_rs_cpp
+                  << " OAI075_R=" << (R_oai_ld(0.75L) * R_oai_ld(1.25L))
+                  << " OAI090_R=" << (R_oai_ld(0.90L) * R_oai_ld(1.40L))
+                  << " OAI115_R=" << R_oai_ld(1.15L)
+                  << " LW150_UB=" << lw150_cpp << "\n";
         if (t1_err > 1e-12L) return 2;
 
         // (2) T2 independent long-double RK4 shooting

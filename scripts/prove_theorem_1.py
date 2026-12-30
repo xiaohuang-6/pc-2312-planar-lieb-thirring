@@ -264,6 +264,26 @@ def run_sympy_proofs() -> dict:
     assert sp.simplify(L_1_1_rs / Lcl_1_1 - 2 / sp.sqrt(3)) == 0
     assert sp.simplify((sp.Rational(1, 2) * L_1_1_rs) / Lcl_half_2 - 4 / sp.sqrt(3)) == 0
 
+    # 10. General Laptev-Weidl dimensional slicing for 1/2 < gamma < 3/2 in d = 2 using
+    # OpenAI (Oct 5, 2026) matrix 1D LT constant C_gamma = R(gamma) * L^{cl}_{gamma,1},
+    # where R(gamma) = 2 * ((gamma - 1/2) / (gamma + 1/2))^(gamma - 1/2):
+    # - L^{cl}_{gamma,1} * L^{cl}_{gamma+1/2,1} == L^{cl}_{gamma,2} identically for all gamma > 0
+    # - C_gamma matches OpenAI (Oct 5, 2026) Theorem 1.1 Eq. (1.3)
+    # - d/dgamma ln R(gamma) = ln(1 - u) + u with u = 1/(gamma+1/2) in (1/2, 1), strictly negative!
+    # - Boundary values: R(1) = 2/sqrt(3), R(3/2) = 1, lim_{g->1/2+} R(g) = 2.
+    Lcl_g_1 = sp.gamma(gamma + 1) / (2 * sp.sqrt(sp.pi) * sp.gamma(gamma + sp.Rational(3, 2)))
+    Lcl_gp_1 = Lcl_g_1.subs(gamma, gamma + sp.Rational(1, 2))
+    Lcl_g_2 = sp.gamma(gamma + 1) / (4 * sp.pi * sp.gamma(gamma + 2))
+    assert sp.simplify(sp.gammasimp(Lcl_g_1 * Lcl_gp_1 / Lcl_g_2)) == 1
+    R_oai = 2 * ((gamma - sp.Rational(1, 2)) / (gamma + sp.Rational(1, 2))) ** (gamma - sp.Rational(1, 2))
+    C_oai = ((gamma - sp.Rational(1, 2)) / (gamma + sp.Rational(1, 2))) ** (gamma - sp.Rational(1, 2)) * sp.gamma(gamma + 1) / (sp.sqrt(sp.pi) * sp.gamma(gamma + sp.Rational(3, 2)))
+    assert sp.simplify(C_oai / (R_oai * Lcl_g_1)) == 1
+    assert sp.simplify(R_oai.subs(gamma, 1) - 2 / sp.sqrt(3)) == 0
+    assert sp.simplify(R_oai.subs(gamma, sp.Rational(3, 2)) - 1) == 0
+    u_var = sp.Symbol("u", positive=True)
+    dlog_R = sp.simplify(sp.diff(sp.log(R_oai), gamma).subs(gamma, 1 / u_var - sp.Rational(1, 2)))
+    assert sp.simplify(dlog_R - (sp.log(1 - u_var) + u_var)) == 0
+
     return {
         "pohozaev_2d_T_over_M": str(T_2d / M),
         "pohozaev_2d_U_over_M": str(U_2d / M),
@@ -280,8 +300,23 @@ def run_sympy_proofs() -> dict:
         "birman_schwinger_cf_derivative_verified": True,
         "laptev_weidl_hlw_slicing_identity_verified": True,
         "hlw_read_schulz_factor_formula": "4/sqrt(3)",
+        "openai_matrix_slicing_identity_verified": True,
+        "openai_R_formula": "2 * ((gamma - 1/2)/(gamma + 1/2))^(gamma - 1/2)",
+        "openai_R_log_deriv_in_u": str(dlog_R),
+        "openai_slicing_factor_1_2_to_1": "R(gamma) * R(gamma + 1/2)",
+        "openai_slicing_factor_1_to_3_2": "R(gamma)",
         "all_sympy_assertions_passed": True,
     }
+
+
+def arb_R_oai(g: arb) -> arb:
+    """OpenAI (Oct 5, 2026) / Keller-LT 1D ratio R(g) = 2 * ((g - 1/2)/(g + 1/2))^(g - 1/2) for 1/2 < g < 3/2."""
+    half = arb("0.5")
+    if g == half:
+        return arb(2)
+    if g >= arb("1.5"):
+        return arb(1)
+    return arb(2) * (((g - half) / (g + half)) ** (g - half))
 
 
 def main() -> None:
@@ -318,23 +353,67 @@ def main() -> None:
         # Verify Lieb upper bound > Baur Prop 2.1 lower bound
         assert lub > b21, f"Bound inversion at gamma={gs}"
         # Upper-bound hierarchy by exponent regime:
-        #   gamma >= 1:       Read-Schulz (2026) Thm 2 + AL: (2/sqrt(3)) * L_cl
-        #   1/2 <= gamma < 1: HLW (2000) + Read-Schulz (2026) Thm 1 + AL: (4/sqrt(3)) * L_cl
-        #                     (improves Frank 2020 Sec. 4.5 2.912 * L_cl and HLW+Corso-Ried 2.89310 * L_cl)
+        #   gamma >= 3/2:     Laptev-Weidl (2000) Theorem 3.1: 1 * L_cl (peer-reviewed)
+        #   1 < gamma < 3/2:  OpenAI (Oct 5, 2026) Thm 1.1 (extended to S^p(H)) + LW (2000): R(gamma) * L_cl
+        #                     (baseline: Read-Schulz (2026) Thm 2 + AL: (2/sqrt(3)) * L_cl)
+        #   gamma == 1:       Read-Schulz (2026) Thm 2: (2/sqrt(3)) * L_cl (arXiv; equals R(1)*R(3/2))
+        #   1/2 < gamma < 1:  OpenAI (Oct 5, 2026) Thm 1.1 (extended to S^p(H)) + scalar at gamma+1/2:
+        #                     R(gamma) * R(gamma+1/2) * L_cl
+        #                     (arXiv/peer-reviewed baseline: HLW (2000) + Read-Schulz (2026) Thm 1 + AL: (4/sqrt(3)) * L_cl;
+        #                      intermediate: HLW + AL + OpenAI Sep 23 scalar: 2*R(gamma+1/2) * L_cl;
+        #                      Frank 2020 Sec. 4.5: 2.912 * L_cl; HLW + Corso-Ried: 2.89310 * L_cl)
+        #   gamma == 1/2:     HLW (2000) + Read-Schulz (2026) Thm 1: (4/sqrt(3)) * L_cl (arXiv/peer-reviewed)
         #   0 < gamma < 1/2:  optimized Lieb Birman-Schwinger hinge bound
         rs_al = rs_factor * lcl if g >= arb(1) else None
+        lw_ub = lcl if g >= arb("1.5") else None
         hlw_rs_al = hlw_rs_factor * lcl if (arb("0.5") <= g and g < arb(1)) else None
         frank_2020_ub = frank_2020_factor * lcl if (arb("0.5") <= g and g < arb(1)) else None
         cr_hlw_ub = corso_ried_hlw_factor * lcl if (arb("0.5") <= g and g < arb(1)) else None
-        if rs_al is not None and rs_al <= lub:
+        hlw_oai_scalar_ub = (arb(2) * arb_R_oai(g + arb("0.5")) * lcl) if (arb("0.5") < g and g < arb(1)) else None
+        oai_slicing_factor = None
+        oai_slicing_ub = None
+        if arb("0.5") < g and g < arb(1):
+            oai_slicing_factor = arb_R_oai(g) * arb_R_oai(g + arb("0.5"))
+            oai_slicing_ub = oai_slicing_factor * lcl
+        elif arb(1) < g and g < arb("1.5"):
+            oai_slicing_factor = arb_R_oai(g)
+            oai_slicing_ub = oai_slicing_factor * lcl
+
+        if lw_ub is not None:
+            best_ub = lw_ub
+            best_ub_source = "Laptev-Weidl(2000)"
+        elif arb(1) < g and g < arb("1.5"):
+            best_ub = oai_slicing_ub
+            best_ub_source = "OpenAI-matrix(2026-10)+LW(2000)"
+        elif g == arb(1):
             best_ub = rs_al
-            best_ub_source = "Read-Schulz(2026)+AL"
-        elif hlw_rs_al is not None and hlw_rs_al <= lub:
+            best_ub_source = "Read-Schulz(2026)"
+        elif arb("0.5") < g and g < arb(1):
+            best_ub = oai_slicing_ub
+            best_ub_source = "OpenAI-matrix(2026-10)+scalar(g+1/2)"
+        elif g == arb("0.5"):
             best_ub = hlw_rs_al
-            best_ub_source = "HLW(2000)+Read-Schulz(2026)+AL"
+            best_ub_source = "HLW(2000)+Read-Schulz(2026)"
         else:
             best_ub = lub
             best_ub_source = "Lieb-BS(a_opt)"
+
+        # Peer-reviewed / arXiv-only baseline (excluding GitHub-only Oct/Sep 2026 OpenAI preprints)
+        if lw_ub is not None:
+            arxiv_ub = lw_ub
+            arxiv_ub_src = "Laptev-Weidl(2000)"
+        elif rs_al is not None:
+            arxiv_ub = rs_al
+            arxiv_ub_src = "Read-Schulz(2026)+AL"
+        elif hlw_rs_al is not None:
+            arxiv_ub = hlw_rs_al
+            arxiv_ub_src = "HLW(2000)+Read-Schulz(2026)+AL"
+        else:
+            arxiv_ub = lub
+            arxiv_ub_src = "Lieb-BS(a_opt)"
+
+        assert (best_ub is arxiv_ub or best_ub < arxiv_ub) and (best_ub is lub or best_ub < lub), f"UB hierarchy broken at gamma={gs}"
+
         rows.append({
             "gamma": gs,
             "L_cl_2d": arb_fmt(lcl),
@@ -350,7 +429,14 @@ def main() -> None:
             "frank_2020_sec45_ub": arb_fmt(frank_2020_ub) if frank_2020_ub is not None else None,
             "hlw_corso_ried_al_ub": arb_fmt(cr_hlw_ub) if cr_hlw_ub is not None else None,
             "hlw_read_schulz_al_ub": arb_fmt(hlw_rs_al) if hlw_rs_al is not None else None,
+            "hlw_oai_scalar_ub": arb_fmt(hlw_oai_scalar_ub) if hlw_oai_scalar_ub is not None else None,
+            "oai_slicing_ub": arb_fmt(oai_slicing_ub) if oai_slicing_ub is not None else None,
+            "oai_slicing_ub_over_Lcl": arb_fmt(oai_slicing_factor) if oai_slicing_factor is not None else None,
             "read_schulz_al_ub": arb_fmt(rs_al) if rs_al is not None else None,
+            "laptev_weidl_ub": arb_fmt(lw_ub) if lw_ub is not None else None,
+            "arxiv_peer_reviewed_ub": arb_fmt(arxiv_ub),
+            "arxiv_peer_reviewed_ub_over_Lcl": arb_fmt(arxiv_ub / lcl),
+            "arxiv_peer_reviewed_ub_source": arxiv_ub_src,
             "best_known_ub": arb_fmt(best_ub),
             "best_known_ub_over_Lcl": arb_fmt(best_ub / lcl),
             "best_known_ub_source": best_ub_source,
@@ -364,12 +450,19 @@ def main() -> None:
     gap_to_e = abs(ratio_tiny - e)
     assert gap_to_e < arb("0.01"), f"Unexpected small-gamma ratio: {ratio_tiny}"
 
-    # Verify at gamma = 0.5: HLW + Read-Schulz < Frank (2020) Sec. 4.5 (2.912) < Lieb BS
+    # Verify upper-bound hierarchy across key exponents
     r_half = next(r for r in rows if r["gamma"] == "0.5")
     assert arb(r_half["hlw_read_schulz_al_ub"]) < arb(r_half["frank_2020_sec45_ub"]) < arb(r_half["lieb_ub"])
-    # Verify at gamma = 1: Read-Schulz strictly beats Lieb's f(s)=(s-a)_+!
+    r_075 = next(r for r in rows if r["gamma"] == "0.75")
+    assert arb(r_075["oai_slicing_ub"]) < arb(r_075["hlw_oai_scalar_ub"]) < arb(r_075["hlw_read_schulz_al_ub"]) < arb(r_075["frank_2020_sec45_ub"])
+    r_090 = next(r for r in rows if r["gamma"] == "0.9")
+    assert arb(r_090["oai_slicing_ub"]) < arb(r_090["hlw_oai_scalar_ub"]) < arb(r_090["hlw_read_schulz_al_ub"]) < arb(r_090["frank_2020_sec45_ub"])
     r1 = next(r for r in rows if r["gamma"] == "1.0")
     assert arb(r1["read_schulz_al_ub"]) < arb(r1["lieb_ub"])
+    r_115 = next(r for r in rows if r["gamma"] == "1.15")
+    assert arb(r_115["oai_slicing_ub"]) < arb(r_115["read_schulz_al_ub"])
+    r_150 = next(r for r in rows if r["gamma"] == "1.5")
+    assert r_150["best_known_ub"] == r_150["L_cl_2d"]
     out = {
         "theorem": "T1_duality_scaling_and_analytic_bounds",
         "dps": 80,
@@ -381,6 +474,12 @@ def main() -> None:
             "read_schulz_L_1_2_ub": arb_fmt(rs_factor / (arb(8) * pi)),
             "hlw_read_schulz_factor": arb_fmt(hlw_rs_factor),
             "hlw_read_schulz_L_half_2_ub": arb_fmt(hlw_rs_factor / (arb(6) * pi)),
+            "oai_slicing_factor_075": arb_fmt(arb_R_oai(arb("0.75")) * arb_R_oai(arb("1.25"))),
+            "oai_slicing_factor_090": arb_fmt(arb_R_oai(arb("0.9")) * arb_R_oai(arb("1.4"))),
+            "oai_slicing_factor_115": arb_fmt(arb_R_oai(arb("1.15"))),
+            "oai_slicing_L_075_2_ub": arb_fmt(arb_R_oai(arb("0.75")) * arb_R_oai(arb("1.25")) / (arb(4) * pi * arb("1.75"))),
+            "oai_slicing_L_090_2_ub": arb_fmt(arb_R_oai(arb("0.9")) * arb_R_oai(arb("1.4")) / (arb(4) * pi * arb("1.9"))),
+            "oai_slicing_L_115_2_ub": arb_fmt(arb_R_oai(arb("1.15")) / (arb(4) * pi * arb("2.15"))),
             "frank_2020_sec45_factor": "2.912",
             "hlw_corso_ried_factor": arb_fmt(corso_ried_hlw_factor, 10),
             "e": arb_fmt(e),
@@ -397,7 +496,11 @@ def main() -> None:
     with open(OUT_PATH, "w", encoding="utf-8") as f:
         json.dump(out, f, indent=2)
     print(f"T1 OK -> {OUT_PATH}")
-    print(f"  gamma=1.0: L_cl={r1['L_cl_2d'][:14]} RS_ub={r1['read_schulz_al_ub'][:14]} Lieb_ub={r1['lieb_ub'][:14]} Lieb/Lcl={r1['lieb_ub_over_Lcl'][:10]} RS/Lcl={r1['best_known_ub_over_Lcl'][:10]}")
+    print(f"  gamma=0.75: OAI_slicing/Lcl={r_075['oai_slicing_ub_over_Lcl'][:10]} HLW+OAI_sc/Lcl={arb_fmt(arb(r_075['hlw_oai_scalar_ub'])/arb(r_075['L_cl_2d']), 10)} HLW+RS/Lcl={arb_fmt(hlw_rs_factor, 10)}")
+    print(f"  gamma=0.90: OAI_slicing/Lcl={r_090['oai_slicing_ub_over_Lcl'][:10]} HLW+OAI_sc/Lcl={arb_fmt(arb(r_090['hlw_oai_scalar_ub'])/arb(r_090['L_cl_2d']), 10)} HLW+RS/Lcl={arb_fmt(hlw_rs_factor, 10)}")
+    print(f"  gamma=1.00: L_cl={r1['L_cl_2d'][:14]} RS_ub={r1['read_schulz_al_ub'][:14]} Lieb_ub={r1['lieb_ub'][:14]} Lieb/Lcl={r1['lieb_ub_over_Lcl'][:10]} RS/Lcl={r1['best_known_ub_over_Lcl'][:10]}")
+    print(f"  gamma=1.15: OAI_matrix+LW/Lcl={r_115['oai_slicing_ub_over_Lcl'][:10]} RS+AL/Lcl={arb_fmt(rs_factor, 10)}")
+    print(f"  gamma=1.50: LW/Lcl={r_150['best_known_ub_over_Lcl'][:10]}")
     print(f"  gamma=1e-4: Lieb_ub/Baur_lb={arb_fmt(ratio_tiny, 12)} (e={arb_fmt(e, 12)})")
 
 

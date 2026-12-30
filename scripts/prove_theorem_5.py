@@ -207,9 +207,13 @@ def main() -> None:
         best_lb = max(l1, lcl)
         best_ub = float(r1["best_known_ub"])
         ub_source = r1["best_known_ub_source"]
+        arxiv_ub = float(r1["arxiv_peer_reviewed_ub"])
+        arxiv_ub_src = r1["arxiv_peer_reviewed_ub_source"]
         frank_45_ratio = (float(r1["frank_2020_sec45_ub"]) / lcl) if r1.get("frank_2020_sec45_ub") is not None else None
         hlw_cr_ratio = (float(r1["hlw_corso_ried_al_ub"]) / lcl) if r1.get("hlw_corso_ried_al_ub") is not None else None
         hlw_rs_ratio = (float(r1["hlw_read_schulz_al_ub"]) / lcl) if r1.get("hlw_read_schulz_al_ub") is not None else None
+        hlw_oai_sc_ratio = (float(r1["hlw_oai_scalar_ub"]) / lcl) if r1.get("hlw_oai_scalar_ub") is not None else None
+        oai_slicing_ratio = float(r1["oai_slicing_ub_over_Lcl"]) if r1.get("oai_slicing_ub_over_Lcl") is not None else None
         synthesis.append({
             "gamma": g_key,
             "L_cl_2d": lcl,
@@ -220,6 +224,11 @@ def main() -> None:
             "frank_2020_sec45_ub_over_Lcl": frank_45_ratio,
             "hlw_corso_ried_al_ub_over_Lcl": hlw_cr_ratio,
             "hlw_read_schulz_al_ub_over_Lcl": hlw_rs_ratio,
+            "hlw_oai_scalar_ub_over_Lcl": hlw_oai_sc_ratio,
+            "oai_slicing_ub_over_Lcl": oai_slicing_ratio,
+            "arxiv_peer_reviewed_ub_over_Lcl": arxiv_ub / lcl,
+            "arxiv_peer_reviewed_ub_source": arxiv_ub_src,
+            "arxiv_ub_over_lb_factor": arxiv_ub / best_lb,
             "best_known_ub_over_Lcl": best_ub / lcl,
             "ub_over_lb_factor": best_ub / best_lb,
             "ub_source": ub_source,
@@ -238,12 +247,26 @@ def main() -> None:
         })
 
     # Verify upper-bound hierarchy against T1 constants across regimes
+    def R_float(g: float) -> float:
+        return 2.0 * ((g - 0.5) / (g + 0.5)) ** (g - 0.5)
+
     rs_fac = float(t1["constants_80dps"]["read_schulz_factor"])
     hlw_rs_fac = float(t1["constants_80dps"]["hlw_read_schulz_factor"])
     for row in synthesis:
-        if row["gamma"] >= 1.0:
+        gv = row["gamma"]
+        if gv >= 1.5:
+            assert row["best_known_ub_over_Lcl"] <= 1.0 + 1e-12
+            assert row["arxiv_peer_reviewed_ub_over_Lcl"] <= 1.0 + 1e-12
+        elif gv > 1.0:
+            assert row["best_known_ub_over_Lcl"] <= R_float(gv) + 1e-12
+            assert row["arxiv_peer_reviewed_ub_over_Lcl"] <= rs_fac + 1e-12
+        elif gv == 1.0:
             assert row["best_known_ub_over_Lcl"] <= rs_fac + 1e-12
-        elif row["gamma"] >= 0.5:
+        elif gv > 0.5:
+            assert row["best_known_ub_over_Lcl"] <= R_float(gv) * R_float(gv + 0.5) + 1e-12
+            assert row["arxiv_peer_reviewed_ub_over_Lcl"] <= hlw_rs_fac + 1e-12
+            assert row["best_known_ub_over_Lcl"] < hlw_rs_fac < 2.912
+        elif gv == 0.5:
             assert row["best_known_ub_over_Lcl"] <= hlw_rs_fac + 1e-12
             assert row["best_known_ub_over_Lcl"] < 2.912
     # Check if power hinge beats p=1 at gamma=1.0 (compare against Read-Schulz 1.1547 too)
